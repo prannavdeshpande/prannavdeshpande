@@ -23,7 +23,7 @@ I'm a Full Stack Developer specializing in backend and distributed systems. Curr
 ## Technical Expertise
 
 ### Programming Languages
-<img src="https://skillicons.dev/icons?i=go,cpp,c,python,java,js,ts&theme=dark" alt="Go, C++, Python, Java, JavaScript, TypeScript" />
+<img src="https://skillicons.dev/icons?i=go,cpp,python,java,js,ts&theme=dark" alt="Go, C++, Python, Java, JavaScript, TypeScript" />
 
 ### Frontend Development
 <img src="https://skillicons.dev/icons?i=react,nextjs,redux,html,css,tailwind&theme=dark" alt="React, Next.js, Redux, HTML, CSS, Tailwind CSS" />
@@ -58,10 +58,7 @@ I'm a Full Stack Developer specializing in backend and distributed systems. Curr
 <p align="center">
   <img src="assets/stats.svg" width="100%" alt="My GitHub stats, generated nightly from the GitHub API: contributions all-time and this year, current and longest streak, public repositories, and top languages." />
 </p>
-<p align="center">
-  <img src="assets/skyline.svg" width="100%" alt="My last 52 weeks of contributions drawn as a ridgeline at dawn, with the busiest week marked." />
-</p>
-<p align="center"><sub>The mountain, the field notes and the ridgeline are drawn by my own GitHub Action every night: no third-party stat services.</sub></p>
+<p align="center"><sub>The mountain and the field notes are drawn by my own GitHub Action every night: no third-party stat services.</sub></p>
 
 ## Connect
 
