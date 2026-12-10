@@ -23,7 +23,7 @@ I'm a Full Stack Developer specializing in backend and distributed systems. Curr
 ## Technical Expertise
 
 ### Programming Languages
-<img src="https://skillicons.dev/icons?i=go,cpp,c,python,java,js,ts&theme=dark" alt="Go, C++, C, Python, Java, JavaScript, TypeScript" />
+<img src="https://skillicons.dev/icons?i=go,cpp,c,python,java,js,ts&theme=dark" alt="Go, C++, Python, Java, JavaScript, TypeScript" />
 
 ### Frontend Development
 <img src="https://skillicons.dev/icons?i=react,nextjs,redux,html,css,tailwind&theme=dark" alt="React, Next.js, Redux, HTML, CSS, Tailwind CSS" />
