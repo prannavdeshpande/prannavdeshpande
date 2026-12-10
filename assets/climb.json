@@ -1,0 +1,39 @@
+{
+  "total": 147,
+  "steps": 147,
+  "steps_high_water": 147,
+  "last_365": 88,
+  "current_streak": 1,
+  "longest_streak": 6,
+  "active_days": 43,
+  "percent": 6,
+  "checkpoint": "Base Camp",
+  "repos": 24,
+  "stars": 2,
+  "languages": [
+    [
+      "Jupyter Notebook",
+      45.7
+    ],
+    [
+      "TypeScript",
+      20.6
+    ],
+    [
+      "Go",
+      18.3
+    ],
+    [
+      "Python",
+      9.3
+    ],
+    [
+      "C++",
+      2.1
+    ],
+    [
+      "Other",
+      4.0
+    ]
+  ]
+}
