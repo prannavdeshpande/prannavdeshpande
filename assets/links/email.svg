@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="34" viewBox="0 0 88 34" role="img" aria-label="Email">
+<title>Email</title>
+<style>@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
+<rect x=".75" y=".75" width="86.5" height="32.5" rx="17" fill="#0E1836" stroke="#F7B88E" stroke-opacity=".7"/><circle cx="18" cy="17" r="3" fill="#FFE3AE"/><text x="30.0" y="21.5" font-family="'Inter','Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="13" font-weight="500" fill="#FFF7EC" text-anchor="start" >Email</text>
+</svg>

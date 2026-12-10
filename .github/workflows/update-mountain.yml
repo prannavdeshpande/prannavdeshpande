@@ -1,0 +1,54 @@
+name: The Climb
+
+on:
+  schedule:
+    - cron: "17 19 * * *"   # daily at 00:47 IST
+  workflow_dispatch:         # Actions tab → The Climb → Run workflow
+  push:
+    branches: [main]
+    paths:
+      - "scripts/update_mountain.py"
+      - ".github/workflows/update-mountain.yml"
+
+permissions:
+  contents: write            # needed only to commit assets/mountain.svg
+
+concurrency:
+  group: the-climb
+  cancel-in-progress: false
+
+jobs:
+  climb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate mountain from contribution calendar
+        env:
+          # Optional MOUNTAIN_TOKEN (classic PAT, read:user) also counts private contributions.
+          # Without it the built-in token is used and only public activity is counted.
+          GH_TOKEN: ${{ secrets.MOUNTAIN_TOKEN || secrets.GITHUB_TOKEN }}
+          GH_USER: ${{ github.repository_owner }}
+        run: python scripts/update_mountain.py
+
+      - name: Validate assets
+        run: python scripts/validate_assets.py
+
+      - name: Commit only if something changed
+        run: |
+          if git diff --quiet -- assets/mountain.svg assets/stats.svg assets/skyline.svg assets/climb.json && \
+             [ -z "$(git status --porcelain -- assets/climb.json)" ]; then
+            echo "Mountain unchanged, nothing to commit."
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/mountain.svg assets/stats.svg assets/skyline.svg assets/climb.json
+          git commit -m "chore(climb): update mountain"
+          git push
+        # Pushes made with GITHUB_TOKEN never trigger workflows, so this can't loop.
