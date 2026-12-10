@@ -50,7 +50,7 @@ MILESTONES = [
     ("Camp I", 250, 2, (26, 4), "start"),
     ("Camp II", 700, 4, (26, 4), "start"),
     ("Camp III", 1400, 6, (26, 4), "start"),
-    ("Summit", 2500, 8, (0, -46), "middle"),
+    ("Summit", 2500, 8, (-26, -14), "end"),
 ]
 
 
@@ -113,6 +113,11 @@ def fetch_calendar(user: str, token: str) -> tuple[dict[str, int], dict]:
     return days, extras
 
 
+# Notebooks store outputs, plots and images inside the file, so their byte count says nothing about
+# how much code was written. Leaving them in makes one notebook outweigh whole Go services.
+IGNORED_LANGUAGES = {"Jupyter Notebook"}
+
+
 def summarize_repos(repos: dict) -> dict:
     """Public repo count, stars, and top-5 languages by bytes (rest folded into 'Other')."""
     sizes: dict[str, int] = {}
@@ -120,6 +125,8 @@ def summarize_repos(repos: dict) -> dict:
     for r in repos.get("nodes") or []:
         stars += r.get("stargazerCount", 0)
         for e in r["languages"]["edges"]:
+            if e["node"]["name"] in IGNORED_LANGUAGES:
+                continue
             sizes[e["node"]["name"]] = sizes.get(e["node"]["name"], 0) + e["size"]
     tot = sum(sizes.values()) or 1
     ranked = sorted(sizes.items(), key=lambda kv: (-kv[1], kv[0]))
@@ -341,6 +348,121 @@ def sky_defs(h, uid="s"):
 <stop offset=".25" stop-color="{GOLD}" stop-opacity=".55"/><stop offset="1" stop-color="{EMBER}" stop-opacity="0"/></radialGradient>'''
 
 
+# ── time of day follows the climb ─────────────────────────────────────────
+# progress 0 → dawn at base camp, midday on the middle slopes, sunset high up, night at the summit.
+SKY_KEYS = [
+    (0.00, "dawn", dict(sky=["#0E1836", "#283A6E", "#6E6AA6", "#E8A0A6", "#F7B88E"], far1="#7F7DB6", far2="#46508A",
+                        dark=["#3A4478", "#262E5A"], lit=["#5C6098", "#9C8FC4"], haze="#F7B88E", snow="#FFE6D6",
+                        ground="#0F1428", cloud="#FFE4E1", stars=.9, cloud_op=1.0)),
+    (0.30, "morning", dict(sky=["#3D6FB0", "#6B9BD3", "#A9C8E8", "#F4E1C8", "#FFE9C7"], far1="#8FA9CF", far2="#5B79A8",
+                           dark=["#4A6495", "#344A78"], lit=["#7F9CC9", "#B9CBE6"], haze="#FFE9C7", snow="#FFFFFF",
+                           ground="#1C2C50", cloud="#FFFFFF", stars=0, cloud_op=2.2)),
+    (0.50, "afternoon", dict(sky=["#2E6FC7", "#5C98DD", "#93C1EC", "#CFE6F7", "#E8F4FB"], far1="#8AAAD6", far2="#5878AE",
+                             dark=["#4B6A9E", "#36507F"], lit=["#86A6D4", "#C3D6EE"], haze="#E8F4FB", snow="#FFFFFF",
+                             ground="#1E3260", cloud="#FFFFFF", stars=0, cloud_op=2.6)),
+    (0.72, "sunset", dict(sky=["#1E1B48", "#4A2A6A", "#9A4A72", "#E8735A", "#F7A85A"], far1="#9A5A7E", far2="#5A3466",
+                          dark=["#4A2D5E", "#2F1D48"], lit=["#8A4A6E", "#C0707A"], haze="#F7A85A", snow="#FFD8C4",
+                          ground="#160E28", cloud="#FFC9A8", stars=.25, cloud_op=1.6)),
+    (0.86, "dusk", dict(sky=["#0B1030", "#1E2050", "#3E2E62", "#7A4A70", "#A86A78"], far1="#4E4478", far2="#2C2C5A",
+                        dark=["#2A2D58", "#1A1E40"], lit=["#3A3E6E", "#55588A"], haze="#A86A78", snow="#C9CBE6",
+                        ground="#0C0E24", cloud="#C9B8D8", stars=.7, cloud_op=.9)),
+    (1.00, "night", dict(sky=["#03060F", "#070D24", "#0D1636", "#16214A", "#1E2B55"], far1="#1E2A55", far2="#141D40",
+                         dark=["#1A2246", "#10162F"], lit=["#2A3768", "#3E4E86"], haze="#1E2B55", snow="#B8C4E6",
+                         ground="#060914", cloud="#9AA6CC", stars=1.0, cloud_op=.6)),
+]
+
+
+def _mix(a: str, b: str, t: float) -> str:
+    ca = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    cb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(ca, cb))
+
+
+def sky_at(p: float) -> dict:
+    """Blend the two keyframes around progress p, plus sun/moon placement."""
+    p = max(0.0, min(1.0, p))
+    for (pa, na, ka), (pb, nb, kb) in zip(SKY_KEYS, SKY_KEYS[1:]):
+        if pa <= p <= pb:
+            t = (p - pa) / (pb - pa) if pb > pa else 0
+            break
+    out = {}
+    for k, va in ka.items():
+        vb = kb[k]
+        if isinstance(va, list):
+            out[k] = [_mix(x, y, t) for x, y in zip(va, vb)]
+        elif isinstance(va, str):
+            out[k] = _mix(va, vb, t)
+        else:
+            out[k] = va + (vb - va) * t
+    out["phase"] = na if t < .5 else nb
+    # sun: rises in the east (right), crosses the sky, sets in the west by p = 0.8
+    if p <= 0.80:
+        s = p / 0.80
+        out["sun"] = (960 - s * 700, 318 - math.sin(math.pi * s) * 345)  # high arc keeps clear of the labels and the panel
+        noon = math.sin(math.pi * s)
+        out["sun_core"] = _mix("#FFE2A6", "#FFFBEA", noon)
+        out["sun_glow"] = _mix("#FFC98A", "#FFFFFF", noon)
+        out["sun_glow_op"] = .9 - .45 * noon
+    else:
+        out["sun"] = None
+    # moon: rises in the east from p = 0.78 and climbs to the top of the sky at the summit
+    if p >= 0.78:
+        m = (p - 0.78) / 0.22
+        out["moon"] = (905 - m * 90, 330 - m * 250)
+    else:
+        out["moon"] = None
+    light = out["sun"] or out["moon"]
+    out["light_x"] = light[0] if light else 905
+    out["lamp"] = p < 0.10 or p > 0.80
+    return out
+
+
+# ── the sky follows the real clock (India time), one scene per 3-hour slot ─
+# (name, colour position on the dawn→night palette, sun position along its arc 0..1, moon position 0..1)
+SLOTS = [
+    ("night", 1.00, None, 1.00),     # 00–03  moon high in the sky
+    ("moonset", None, None, -1.0),   # 03–06  moon low in the west, first light coming
+    ("sunrise", 0.03, 0.04, None),   # 06–09
+    ("morning", 0.30, 0.22, None),   # 09–12
+    ("afternoon", 0.50, 0.58, None), # 12–15
+    ("evening", 0.64, 0.80, None),   # 15–18
+    ("sunset", 0.75, 0.95, None),    # 18–21
+    ("moonrise", 0.88, None, 0.30),  # 21–24
+]
+
+
+def _blend(a: dict, b: dict, t: float) -> dict:
+    out = dict(a)
+    for k, va in a.items():
+        vb = b.get(k)
+        if isinstance(va, list) and isinstance(vb, list) and va and isinstance(va[0], str):
+            out[k] = [_mix(x, y, t) for x, y in zip(va, vb)]
+        elif isinstance(va, str) and isinstance(vb, str) and va.startswith("#"):
+            out[k] = _mix(va, vb, t)
+        elif isinstance(va, (int, float)) and isinstance(vb, (int, float)) and not isinstance(va, bool):
+            out[k] = va + (vb - va) * t
+    return out
+
+
+def scene_for_hour(hour: int) -> dict:
+    name, color_p, sun_s, moon_m = SLOTS[(hour % 24) // 3]
+    sk = sky_at(color_p) if color_p is not None else _blend(sky_at(1.0), sky_at(0.0), .35)
+    sk["sun"] = sk["moon"] = None
+    if sun_s is not None:
+        noon = math.sin(math.pi * sun_s)
+        sk["sun"] = (960 - sun_s * 700, 318 - noon * 345)
+        sk["sun_core"] = _mix("#FFE2A6", "#FFFBEA", noon)
+        sk["sun_glow"] = _mix("#FFC98A", "#FFFFFF", noon)
+        sk["sun_glow_op"] = .9 - .45 * noon
+    if moon_m is not None:
+        sk["moon"] = (230, 300) if moon_m < 0 else (905 - moon_m * 90, 330 - moon_m * 250)
+    light = sk["sun"] or sk["moon"]
+    sk["light_x"] = light[0] if light else 905
+    sk["lamp"] = name in ("night", "moonset", "sunrise", "moonrise")
+    sk["phase"] = name
+    return sk
+
+
 def render(stats: dict) -> str:
     W, H = 1000, 540
     rnd = random.Random(42)
@@ -356,39 +478,69 @@ def render(stats: dict) -> str:
     (cx, cy), cut = point_at(pts, acc, pos_len)
     walked = pts[:cut] + [(cx, cy)]
 
+    sk = scene_for_hour(stats.get("hour", 7))
+    stops = "".join(f'<stop offset="{off}" stop-color="{c}"/>' for off, c in zip((0, .34, .58, .8, 1), sk["sky"]))
+    east_lit = sk["light_x"] >= 640
+    # daylight → dark map-style labels; dark sky → light labels
+    def _lum(h):
+        r, g, b = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
+        return .2126 * r + .7152 * g + .0722 * b
+    day = _lum(sk["sky"][2]) > .5
+    hud_sub = "#EEF3FF" if day else ROSE
+    lx1, lx2 = ("0", "1") if east_lit else ("1", "0")
     o = [f'''<defs>
-{sky_defs(H)}
-<linearGradient id="litface" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5C6098"/><stop offset="1" stop-color="#9C8FC4"/></linearGradient>
-<linearGradient id="darkface" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A4478"/><stop offset="1" stop-color="#262E5A"/></linearGradient>
-<linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{EMBER}" stop-opacity="0"/><stop offset="1" stop-color="{EMBER}" stop-opacity=".28"/></linearGradient>
-<radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="{GOLD}" stop-opacity=".35"/><stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></radialGradient>
+<linearGradient id="msky" x1="0" y1="0" x2="0" y2="1">{stops}</linearGradient>
+<radialGradient id="msun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="{sk.get("sun_glow", GOLD)}" stop-opacity="{sk.get("sun_glow_op", .8):.2f}"/>
+<stop offset=".3" stop-color="{sk.get("sun_glow", GOLD)}" stop-opacity="{sk.get("sun_glow_op", .8) * .4:.2f}"/><stop offset="1" stop-color="{sk.get("sun_glow", GOLD)}" stop-opacity="0"/></radialGradient>
+<radialGradient id="mmoon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#DCE6FF" stop-opacity=".45"/><stop offset="1" stop-color="#DCE6FF" stop-opacity="0"/></radialGradient>
+<linearGradient id="litface" x1="{lx1}" y1="0" x2="{lx2}" y2="0"><stop offset="0" stop-color="{sk["lit"][0]}"/><stop offset="1" stop-color="{sk["lit"][1]}"/></linearGradient>
+<linearGradient id="darkface" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{sk["dark"][0]}"/><stop offset="1" stop-color="{sk["dark"][1]}"/></linearGradient>
+<linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{sk["haze"]}" stop-opacity="0"/><stop offset="1" stop-color="{sk["haze"]}" stop-opacity=".28"/></linearGradient>
 <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 {hiker_defs()}
 <filter id="soft" x="-10%" y="-200%" width="120%" height="500%"><feGaussianBlur stdDeviation="2.5"/></filter>
 <clipPath id="card"><rect width="{W}" height="{H}" rx="16"/></clipPath>
 </defs>
 <g clip-path="url(#card)">
-<rect width="{W}" height="{H}" fill="url(#ssky)"/>''']
-    # a few early stars, only in the dark upper sky
-    for _ in range(40):
-        x, y = rnd.uniform(0, W), rnd.uniform(0, 140)
-        o.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{rnd.choice([.6, .8, 1.0])}" fill="{CREAM}" '
-                 f'fill-opacity="{rnd.uniform(.2, .6):.2f}" class="tw" style="animation-delay:{rnd.uniform(0, 5):.1f}s"/>')
-    # setting sun, low on the left
-    o.append(f'<circle cx="905" cy="330" r="230" fill="url(#ssun)" class="pulse"/>')
-    o.append(f'<circle cx="905" cy="330" r="38" fill="#FFF1CF" fill-opacity=".95"/>')
-    # thin sunset cloud streaks
+<rect width="{W}" height="{H}" fill="url(#msky)"/>''']
+    # stars fade in at dawn, dusk and night
+    star_list = []
+    for _ in range(70):
+        x, y = rnd.uniform(0, W), rnd.uniform(0, 260)
+        star_list.append(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{rnd.choice([.6, .8, 1.0, 1.2])}" fill="{CREAM}" '
+                         f'fill-opacity="{rnd.uniform(.3, .8):.2f}" class="tw" style="animation-delay:{rnd.uniform(0, 5):.1f}s"/>')
+    if sk["stars"] > 0.02:
+        o.append(f'<g opacity="{sk["stars"]:.2f}">' + "".join(star_list) + "</g>")
+    # sun on its arc
+    if sk["sun"]:
+        sx, sy = sk["sun"]
+        o.append(f'<circle cx="{sx:.0f}" cy="{sy:.0f}" r="230" fill="url(#msun)" class="pulse"/>')
+        o.append(f'<circle cx="{sx:.0f}" cy="{sy:.0f}" r="38" fill="{sk["sun_core"]}" fill-opacity=".97"/>')
+    # moon rising after sunset
+    if sk["moon"]:
+        mx_, my_ = sk["moon"]
+        o.append(f'<circle cx="{mx_:.0f}" cy="{my_:.0f}" r="150" fill="url(#mmoon)" class="pulse"/>')
+        o.append(f'<circle cx="{mx_:.0f}" cy="{my_:.0f}" r="26" fill="#EEF2FF"/>'
+                 f'<circle cx="{mx_ - 8:.0f}" cy="{my_ - 6:.0f}" r="5" fill="#C9D3EE" fill-opacity=".6"/>'
+                 f'<circle cx="{mx_ + 7:.0f}" cy="{my_ + 5:.0f}" r="3.5" fill="#C9D3EE" fill-opacity=".55"/>'
+                 f'<circle cx="{mx_ + 3:.0f}" cy="{my_ - 11:.0f}" r="2.2" fill="#C9D3EE" fill-opacity=".5"/>')
+    # cloud streaks
     for (x, y, w, op) in [(80, 300, 260, .16), (360, 262, 300, .12), (720, 318, 240, .14), (560, 352, 200, .10)]:
-        o.append(f'<ellipse class="drift" cx="{x + w / 2}" cy="{y}" rx="{w / 2}" ry="4" fill="#FFE4E1" fill-opacity="{op * 1.6:.2f}" filter="url(#soft)"/>')
+        o.append(f'<ellipse class="drift" cx="{x + w / 2}" cy="{y}" rx="{w / 2}" ry="4" fill="{sk["cloud"]}" '
+                 f'fill-opacity="{min(op * 1.6 * sk["cloud_op"], .6):.2f}" filter="url(#soft)"/>')
     # far ranges with haze
-    o.append(f'<path d="M0 410 L120 330 L230 372 L360 300 L470 360 L600 318 L760 370 L880 300 L1000 340 L1000 540 L0 540 Z" fill="#7F7DB6"/>')
-    o.append(f'<path d="M0 450 L110 395 L210 425 L330 372 L430 418 L860 420 L950 380 L1000 400 L1000 540 L0 540 Z" fill="#46508A"/>')
+    o.append(f'<path d="M0 410 L120 330 L230 372 L360 300 L470 360 L600 318 L760 370 L880 300 L1000 340 L1000 540 L0 540 Z" fill="{sk["far1"]}"/>')
+    o.append(f'<path d="M0 450 L110 395 L210 425 L330 372 L430 418 L860 420 L950 380 L1000 400 L1000 540 L0 540 Z" fill="{sk["far2"]}"/>')
     o.append(f'<rect y="330" width="{W}" height="140" fill="url(#haze)"/>')
-    # the mountain: sun-lit west face, shadowed east face, lit snow
+    # the mountain: the face toward the sun (or moon) is lit, the other in shadow
     o.append('<path d="M100 540 L120 520 L640 92 L1000 470 L1000 540 Z" fill="url(#darkface)"/>')
-    o.append('<path d="M640 92 L1000 470 L1000 540 L700 540 L760 430 L690 330 L735 238 L668 170 Z" fill="url(#litface)"/>')
-    o.append('<path d="M640 92 L606 122 L622 121 L612 140 L634 128 L646 143 L656 127 L676 136 L664 112 Z" fill="#FFE6D6"/>')
-    o.append('<path d="M640 92 L664 112 L676 136 L656 127 L648 118 Z" fill="#FFF4EA"/>')
+    if east_lit:
+        o.append('<path d="M640 92 L1000 470 L1000 540 L700 540 L760 430 L690 330 L735 238 L668 170 Z" fill="url(#litface)"/>')
+    else:
+        o.append('<path d="M100 540 L120 520 L640 92 L612 170 L650 238 L590 330 L640 420 L560 540 Z" fill="url(#litface)"/>')
+    o.append(f'<path d="M640 92 L606 122 L622 121 L612 140 L634 128 L646 143 L656 127 L676 136 L664 112 Z" fill="{sk["snow"]}"/>')
+    hl = "M640 92 L664 112 L676 136 L656 127 L648 118 Z" if east_lit else "M640 92 L606 122 L622 121 L612 140 L630 124 Z"
+    o.append(f'<path d="{hl}" fill="{_mix(sk["snow"], "#FFFFFF", .6)}"/>')
     # trail
     o.append(f'<path d="{d_of(pts)}" fill="none" stroke="{CREAM}" stroke-opacity=".38" stroke-width="1.6" stroke-dasharray="2 6" stroke-linecap="round"/>')
     if synced and len(walked) > 1:
@@ -399,6 +551,9 @@ def render(stats: dict) -> str:
     # milestones
     for i, (name, need, vi, (dx, dy), anchor) in enumerate(MILESTONES):
         mx, my = pts[marks[vi]]
+        # what's behind the label: sky (summit), east face (camps I–III) or lower west slope (base camp)
+        on_lit = day and (i == len(MILESTONES) - 1 or (i > 0 and east_lit) or (i == 0 and not east_lit))
+        lab_main, lab_sub = ("#16224A", "#2A3A6C") if on_lit else (CREAM, ROSE)
         reached = synced and ck >= i
         if i == len(MILESTONES) - 1:
             o.append(f'<line x1="{mx}" y1="{my}" x2="{mx}" y2="{my - 26}" stroke="{CREAM}" stroke-width="1.4"/>'
@@ -406,33 +561,35 @@ def render(stats: dict) -> str:
         else:
             o.append(f'<rect x="{mx - 4:.1f}" y="{my - 4:.1f}" width="8" height="8" transform="rotate(45 {mx:.1f} {my:.1f})" '
                      f'fill="{GOLD if reached else SHADE}" stroke="{GOLD if reached else ROSE}" stroke-opacity="{1 if reached else .7}" stroke-width="1.4"/>')
-        o.append(txt(mx + dx, my + dy, name.upper(), 10.5, CREAM, MONO, 600, anchor,
-                     f'letter-spacing="2" fill-opacity="{1 if reached else .6}"'))
-        o.append(txt(mx + dx, my + dy + 14, "start" if need == 0 else f"{need:,}+ contributions", 9.5, ROSE, MONO, 400, anchor,
-                     f'fill-opacity="{.85 if reached else .5}"'))
+        o.append(txt(mx + dx, my + dy, name.upper(), 10.5, lab_main, MONO, 600, anchor,
+                     f'letter-spacing="2" fill-opacity="{1 if reached else .7}"'))
+        o.append(txt(mx + dx, my + dy + 14, "start" if need == 0 else f"{need:,}+ contributions", 9.5, lab_sub, MONO, 400, anchor,
+                     f'fill-opacity="{.9 if reached else .7}"'))
     # foreground ridge with pines, in silhouette
-    o.append(f'<path d="M0 520 Q160 500 320 514 T640 520 T1000 508 L1000 540 L0 540 Z" fill="{SHADE}"/>')
+    ground = sk["ground"]
+    o.append(f'<path d="M0 520 Q160 500 320 514 T640 520 T1000 508 L1000 540 L0 540 Z" fill="{ground}"/>')
     for _ in range(30):
         x = rnd.uniform(0, 1000)
         if 160 < x < 250:
             continue
-        o.append(pine(round(x), round(rnd.uniform(524, 548)), rnd.uniform(.55, 1.1), rnd.choice(["#0F1530", "#131A38", "#0C1128"])))
+        o.append(pine(round(x), round(rnd.uniform(524, 548)), rnd.uniform(.55, 1.1), rnd.choice([_mix(ground, "#000000", .1), ground, _mix(ground, "#000000", .25)])))
     # the climber
     (ax, ay), (bx, by) = pts[max(cut - 2, 0)], pts[min(cut + 1, len(pts) - 1)]
-    o.append(hiker(cx, cy, 1.3, facing=1 if bx >= ax else -1, sun_left=False, walking=synced and ck < len(MILESTONES) - 1))
-    o.append(f'<line class="meteor" x1="0" y1="0" x2="64" y2="-24" stroke="{CREAM}" stroke-width="1.3" stroke-linecap="round"/>')
+    o.append(hiker(cx, cy, 1.3, facing=1 if bx >= ax else -1, sun_left=sk["light_x"] < cx, lamp=sk["lamp"], walking=synced and ck < len(MILESTONES) - 1))
+    if sk["stars"] > .3:
+        o.append(f'<line class="meteor" x1="0" y1="0" x2="64" y2="-24" stroke="{CREAM}" stroke-width="1.3" stroke-linecap="round"/>')
     # minimal HUD in the dark upper sky
-    o.append(txt(40, 52, "THE CLIMB", 11, GOLD, MONO, 600, extra='letter-spacing="4"'))
+    o.append(txt(40, 52, f"THE CLIMB  ·  {sk['phase'].upper()}", 11, GOLD, MONO, 600, extra='letter-spacing="4"'))
     if synced:
         pct = stats["percent"]
         o.append(txt(40, 86, MILESTONES[ck][0], 26, CREAM, SERIF, 500))
         o.append(f'<rect x="40" y="102" width="200" height="2" fill="{CREAM}" fill-opacity=".2"/>')
         o.append(f'<rect x="40" y="101" width="{max(3, 2 * pct):.1f}" height="4" rx="2" fill="{GOLD}"/>')
         o.append(txt(250, 106, f"{pct}%", 11, CREAM, MONO, 600))
-        o.append(txt(40, 130, f"{stats['total']:,} contributions", 12, ROSE))
-        o.append(txt(40, 149, f"streak {stats['current_streak']}d · longest {stats['longest_streak']}d", 12, ROSE))
+        o.append(txt(40, 130, f"{stats['total']:,} contributions", 12, hud_sub))
+        o.append(txt(40, 149, f"streak {stats['current_streak']}d · longest {stats['longest_streak']}d", 12, hud_sub))
         nxt = stats["next"]
-        o.append(txt(40, 168, f"{nxt[1]:,} more to {nxt[0]}" if nxt else "summit reached", 12, ROSE, extra='fill-opacity=".75"'))
+        o.append(txt(40, 168, f"{nxt[1]:,} more to {nxt[0]}" if nxt else "summit reached", 12, hud_sub, extra='fill-opacity=".8"'))
     else:
         o.append(txt(40, 86, "Base camp", 26, CREAM, SERIF, 500))
         o.append(txt(40, 116, "awaiting first sync", 12, ROSE))
@@ -450,7 +607,7 @@ def render(stats: dict) -> str:
              ".wave{transform-box:fill-box;transform-origin:left center;animation:wave 2.6s ease-in-out infinite}"
              "@media (prefers-reduced-motion: reduce){*{animation:none!important}}")
     label = (f"The Climb: a hiker at {MILESTONES[ck][0]}, {stats['percent']}% of the way up a mountain at sunrise, "
-             f"{stats['total']} contributions all-time" if synced else "The Climb: a hiker at base camp, awaiting first sync")
+             f"{stats['total']} contributions all-time, at {sk['phase']}" if synced else "The Climb: a hiker at base camp, awaiting first sync")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" '
             f'aria-label="{escape(label)}">\n<title>{escape(label)}</title>\n<style>{style}</style>\n'
             + "\n".join(o) + "\n</svg>\n")
@@ -611,17 +768,27 @@ def main() -> int:
     ap.add_argument("--state", type=Path, default=DEFAULT_STATE)
     ap.add_argument("--demo", type=int, help="render with N synthetic contributions (preview only)")
     ap.add_argument("--fallback", action="store_true", help="write the pre-sync SVGs and exit")
+    ap.add_argument("--tz", default=os.environ.get("CLIMB_TZ", "Asia/Kolkata"), help="time zone for the sky")
+    ap.add_argument("--hour", type=int, help="force the hour of day (0-23) for previews")
     args = ap.parse_args()
     today = dt.datetime.now(dt.timezone.utc).date()
+    try:
+        from zoneinfo import ZoneInfo
+        hour = dt.datetime.now(ZoneInfo(args.tz)).hour
+    except Exception:  # unknown zone or no tz database: fall back to India's fixed offset
+        hour = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)).hour
+    if args.hour is not None:
+        hour = args.hour % 24
 
     if args.fallback:
-        write_all(args.out, {"synced": False}, None, None, today)
+        write_all(args.out, {"synced": False, "hour": hour}, None, None, today)
         print(f"wrote fallback SVGs in {args.out.parent}")
         return 0
 
     if args.demo is not None:
         days = demo_calendar(args.demo, today)
         stats = compute(days, today, None)
+        stats["hour"] = hour
         write_all(args.out, stats, days, demo_extras(), today)
         print(json.dumps(stats, indent=2))
         return 0
@@ -644,11 +811,12 @@ def main() -> int:
         # keep the last good images; only write fallbacks if nothing exists yet
         print(f"error: {e}", file=sys.stderr)
         if not args.out.exists():
-            write_all(args.out, {"synced": False}, None, None, today)
+            write_all(args.out, {"synced": False, "hour": hour}, None, None, today)
             print("wrote fallback SVGs", file=sys.stderr)
         return 1
 
     stats = compute(days, today, prev)
+    stats["hour"] = hour
     write_all(args.out, stats, days, extras, today)
     state = {k: stats[k] for k in ("total", "steps", "steps_high_water", "last_365", "current_streak",
                                    "longest_streak", "active_days", "percent")}
@@ -656,7 +824,7 @@ def main() -> int:
     state.update(repos=extras["repos"], stars=extras["stars"], languages=extras["languages"])
     args.state.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
     print(f"{args.user}: {stats['total']} contributions, {stats['steps_high_water']} steps → "
-          f"{state['checkpoint']} ({stats['percent']}%)")
+          f"{state['checkpoint']} ({stats['percent']}%), sky: {scene_for_hour(hour)['phase']} ({hour:02d}h {args.tz})")
     return 0
 
 
