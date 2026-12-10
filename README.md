@@ -12,13 +12,13 @@
 
 ## About Me
 
-I'm a Full Stack Developer specializing in backend and distributed systems. Currently pursuing my degree at Pune Institute of Computer Technology, I focus on building scalable, resilient applications.
+Backend-focused full stack developer and a graduate of Pune Institute of Computer Technology (PICT), currently an Engineering Intern at **AuthMind (an IBM company)**. I like building systems that stay fast and dependable as they grow, from event-driven pipelines to the APIs that sit on top of them.
 
-- 🔧 Working on cloud-native applications and microservices architecture
-- 🌱 Advancing my expertise in backend, distributed systems and cloud computing
-- 🎯 Focused on high-performance backend systems and API design
-- 🤖 Exploring LLMs, RAG and AI-powered application development
-- 💡 Open to collaboration on enterprise-scale web applications
+- 🔧 Building cloud-native services and microservice architectures
+- 🌱 Going deeper into distributed systems, backend engineering and cloud infrastructure
+- 🎯 Designing high-performance APIs and backend services
+- 🤖 Experimenting with LLMs, RAG and AI-powered applications
+- 💡 Always up for collaborating on large-scale web platforms
 
 ## Technical Expertise
 
