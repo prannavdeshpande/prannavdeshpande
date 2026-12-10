@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <a href="https://git.io/typing-svg"><img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=21&duration=3200&pause=900&color=F2913D&center=true&vCenter=true&width=640&height=46&lines=Backend+Engineer;Distributed+Systems+Enthusiast;Go+%C2%B7+Kafka+%C2%B7+Microservices;Cloud-Native+Applications;Exploring+LLMs+%26+RAG" alt="Backend Engineer · Distributed Systems Enthusiast · Go, Kafka, Microservices · Cloud-Native Applications · Exploring LLMs and RAG" /></a>
+  <a href="https://git.io/typing-svg"><img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=21&duration=3200&pause=900&color=F7B88E&center=true&vCenter=true&width=640&height=46&lines=Backend+Engineer;Distributed+Systems+Enthusiast;Go+%C2%B7+Kafka+%C2%B7+Microservices;Cloud-Native+Applications;Exploring+LLMs+%26+RAG" alt="Backend Engineer · Distributed Systems Enthusiast · Go, Kafka, Microservices · Cloud-Native Applications · Exploring LLMs and RAG" /></a>
 </p>
 
 <p align="center">
-  <img src="https://komarev.com/ghpvc/?username=prannavdeshpande&label=profile%20views&color=d9583f&style=flat-square" alt="profile views" />
+  <img src="https://komarev.com/ghpvc/?username=prannavdeshpande&label=profile%20views&color=6e6aa6&style=flat-square" alt="profile views" />
 </p>
 
 ## About Me
