@@ -1,8 +1,8 @@
 {
-  "total": 156,
-  "steps": 156,
-  "steps_high_water": 156,
-  "last_365": 97,
+  "total": 157,
+  "steps": 157,
+  "steps_high_water": 157,
+  "last_365": 98,
   "current_streak": 2,
   "longest_streak": 6,
   "active_days": 44,
@@ -12,16 +12,16 @@
   "stars": 2,
   "languages": [
     [
-      "TypeScript",
-      37.0
+      "Go",
+      36.3
     ],
     [
-      "Go",
-      35.0
+      "TypeScript",
+      36.2
     ],
     [
       "Python",
-      17.0
+      16.7
     ],
     [
       "C++",
@@ -29,11 +29,11 @@
     ],
     [
       "JavaScript",
-      3.5
+      3.4
     ],
     [
       "Other",
-      3.8
+      3.7
     ]
   ]
 }
