@@ -1,11 +1,11 @@
 {
-  "total": 150,
-  "steps": 150,
-  "steps_high_water": 150,
-  "last_365": 91,
-  "current_streak": 1,
+  "total": 153,
+  "steps": 153,
+  "steps_high_water": 153,
+  "last_365": 94,
+  "current_streak": 2,
   "longest_streak": 6,
-  "active_days": 43,
+  "active_days": 44,
   "percent": 6,
   "checkpoint": "Base Camp",
   "repos": 24,
@@ -13,19 +13,19 @@
   "languages": [
     [
       "TypeScript",
-      37.1
+      37.0
     ],
     [
       "Go",
-      35.1
+      35.0
     ],
     [
       "Python",
-      16.7
+      17.0
     ],
     [
       "C++",
-      3.8
+      3.7
     ],
     [
       "JavaScript",
