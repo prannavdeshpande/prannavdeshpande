@@ -10,7 +10,7 @@
 <line x1="294" y1="70" x2="294" y2="150" stroke="#2E3A6A"/>
 <g class="rise" style="animation-delay:0.46s"><text x="452.0" y="102.0" font-family="'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif" font-size="34" font-weight="500" fill="#FFF7EC" text-anchor="start" >24</text><text x="452.0" y="128.0" font-family="'Inter','Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="12.5" font-weight="500" fill="#C3C9E6" text-anchor="start" >public repos</text><text x="452.0" y="146.0" font-family="'JetBrains Mono','SF Mono',ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="400" fill="#C3C9E6" text-anchor="start" fill-opacity=".6">3 stars earned</text></g>
 <line x1="434" y1="70" x2="434" y2="150" stroke="#2E3A6A"/>
-<circle cx="38" cy="182" r="4" fill="#F7B88E" class="breathe"/><text x="50.0" y="186.0" font-family="'JetBrains Mono','SF Mono',ui-monospace,Menlo,Consolas,monospace" font-size="11.5" font-weight="400" fill="#C3C9E6" text-anchor="start" >active this week · 23 contributions in the last 7 days</text>
+<circle cx="38" cy="182" r="4" fill="#F7B88E" class="breathe"/><text x="50.0" y="186.0" font-family="'JetBrains Mono','SF Mono',ui-monospace,Menlo,Consolas,monospace" font-size="11.5" font-weight="400" fill="#C3C9E6" text-anchor="start" >active this week · 14 contributions in the last 7 days</text>
 <line x1="594" y1="40" x2="594" y2="200" stroke="#2E3A6A"/>
 <text x="620.0" y="40.0" font-family="'JetBrains Mono','SF Mono',ui-monospace,Menlo,Consolas,monospace" font-size="11" font-weight="600" fill="#FFE3AE" text-anchor="start" letter-spacing="4">LANGUAGES</text>
 <g class="grow"><rect x="620" y="66" width="348" height="10" rx="5" fill="#232E58"/>
