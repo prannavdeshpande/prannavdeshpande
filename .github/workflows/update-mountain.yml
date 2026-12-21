@@ -2,9 +2,10 @@ name: The Climb
 
 on:
   schedule:
-    # every 3 hours, just after each India-time slot starts (00:03, 03:03 … 21:03 IST)
+    # Backup only: cron-job.org starts the hourly runs. GitHub's own schedule is best-effort and
+    # often late, so this just catches up if the outside trigger ever stops (00:03, 03:03 … IST).
     - cron: "33 0-21/3 * * *"
-  workflow_dispatch:         # Actions tab → The Climb → Run workflow
+  workflow_dispatch:         # Actions tab → Run workflow, and the hourly cron-job.org trigger
   push:
     branches: [main]
     paths:
@@ -23,9 +24,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      # Check out the branch tip, not the commit the run was queued on: when two triggers overlap,
+      # the second run then starts from the first run's commit instead of an outdated one.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -51,5 +56,15 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/mountain.svg assets/stats.svg assets/skyline.svg assets/climb.json
           git commit -m "chore(climb): update sky and stats"
-          git push
+          # If another run pushed first, move our freshly drawn files on top of its commit and retry.
+          for attempt in 1 2 3; do
+            if git push; then exit 0; fi
+            echo "Push rejected (attempt $attempt): rebasing onto the latest commit"
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --soft "origin/${GITHUB_REF_NAME}"
+            if git diff --cached --quiet; then echo "Latest commit already has these images."; exit 0; fi
+            git commit -m "chore(climb): update sky and stats"
+          done
+          echo "Could not push after 3 attempts" >&2
+          exit 1
         # Pushes made with GITHUB_TOKEN never trigger workflows, so this can't loop.
