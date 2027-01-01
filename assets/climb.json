@@ -1,8 +1,8 @@
 {
-  "total": 263,
-  "steps": 263,
-  "steps_high_water": 263,
-  "last_365": 197,
+  "total": 266,
+  "steps": 266,
+  "steps_high_water": 266,
+  "last_365": 200,
   "current_streak": 6,
   "longest_streak": 8,
   "active_days": 62,
@@ -13,11 +13,11 @@
   "languages": [
     [
       "TypeScript",
-      39.3
+      39.1
     ],
     [
       "Go",
-      31.4
+      31.5
     ],
     [
       "Python",
@@ -33,7 +33,7 @@
     ],
     [
       "Other",
-      3.0
+      3.1
     ]
   ]
 }
