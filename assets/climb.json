@@ -1,8 +1,8 @@
 {
-  "total": 270,
-  "steps": 270,
-  "steps_high_water": 270,
-  "last_365": 204,
+  "total": 276,
+  "steps": 276,
+  "steps_high_water": 276,
+  "last_365": 210,
   "current_streak": 7,
   "longest_streak": 8,
   "active_days": 63,
@@ -17,7 +17,7 @@
     ],
     [
       "Go",
-      31.7
+      31.6
     ],
     [
       "Python",
@@ -25,7 +25,7 @@
     ],
     [
       "JavaScript",
-      7.9
+      8.1
     ],
     [
       "C++",
@@ -33,7 +33,7 @@
     ],
     [
       "Other",
-      3.1
+      3.0
     ]
   ]
 }
